@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Chat App{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,
+  <svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 100%22>
+    <text x=%2250%25%22 y=%2275%25%22 font-size=%22100%22 text-anchor=%22middle%22>💬</text>
+  </svg>">
+
+  <script>
+    // Apply dark mode ASAP before Tailwind loads
+    (function () {
+      const stored = localStorage.getItem("darkMode");
+      if (stored === "true") {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+    };
+  </script>
+
+  <!-- Custom chat bubble styles -->
+  <style>
+    /* Right (sent) messages */
+    .chat-bubble-sent {
+      position: relative;
+    }
+    .chat-bubble-sent::after {
+      content: "";
+      position: absolute;
+      bottom: 0.08rem;
+      right: -4px; /* move tail closer in */
+      width: 0;
+      height: 0;
+      border-left: 8px solid #3b82f6; /* Tailwind blue-500 */
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+    }
+
+    .dark .chat-bubble-sent::after {
+      border-left-color: rgb(37 99 235); /* blue-600 */
+    }
+
+    /* Left (received) messages */
+    .chat-bubble-received {
+      position: relative;
+    }
+    .chat-bubble-received::after {
+      content: "";
+      position: absolute;
+      bottom: 0.08rem;
+      left: -4px; /* move tail closer in */
+      width: 0;
+      height: 0;
+      border-right: 8px solid #e5e7eb; /* Tailwind gray-200 */
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+    }
+
+    .dark .chat-bubble-received::after {
+      border-right-color: rgb(55 65 81); /* gray-700 */
+    }
+
+    /* ===== Scrollbar Styles ===== */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f3f4f6; /* light gray-100 */
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #9ca3af; /* gray-400 */
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280; /* gray-500 */
+    }
+
+    /* Dark mode overrides */
+    .dark ::-webkit-scrollbar-track {
+      background: #1f2937; /* gray-800 */
+    }
+
+    .dark ::-webkit-scrollbar-thumb {
+      background: #4b5563; /* gray-600 */
+    }
+
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280; /* gray-500 */
+    }
+
+    /* Firefox scrollbar */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #9ca3af #f3f4f6;
+    }
+
+    .dark * {
+      scrollbar-color: #4b5563 #1f2937;
+    }
+
+
+  </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="bg-blue-800 dark:bg-gray-800 text-white p-4 flex justify-between items-center">
+    <!-- Logo redirects to main.index -->
+    <a href="{{ url_for('main.index') }}" class="text-xl font-bold">MyChatApp</a>
+  
+    <div class="space-x-4">
+      <a href="{{ url_for('groups.create_group') }}" class="hover:underline">Create Group</a>
+
+      <!-- Dark Mode Toggle -->
+      <button id="dark-mode-toggle" class="ml-4 p-2 rounded bg-blue-500 dark:bg-gray-500 text-black dark:text-white">
+        🌗
+      </button>
+
+      <a href="{{ url_for('auth.logout') }}" class="hover:underline" id="logout">Logout</a>
+
+    </div>
+  </nav>
+
+  <!-- Page content -->
+  <main class="flex-1 container mx-auto p-4">
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+<script src="//cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<script>
+  var socket = io();
+</script>
+
+<!-- Dark Mode Script -->
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          brand: "#1DA1F2",
+        }
+      }
+    }
+  }
+</script>
+
+
+<script>
+  // Run as early as possible to prevent flash of light mode
+  if (localStorage.getItem("darkMode") === "true") {
+    document.documentElement.classList.add("dark");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggle = document.getElementById("dark-mode-toggle");
+  
+    toggle.addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      localStorage.setItem(
+        "darkMode",
+        document.documentElement.classList.contains("dark")
+      );
+    });
+  });
+</script>
+  
+
+</html>

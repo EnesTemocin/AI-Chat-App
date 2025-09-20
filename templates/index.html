@@ -1,0 +1,464 @@
+{% extends "base.html" %} {% block content %}
+<div
+  class="flex h-[calc(100vh-64px)] bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden flex-col md:flex-row"
+>
+  <!-- Left Sidebar: Users + Groups -->
+  <div class="w-full md:w-1/4 border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 overflow-y-auto">
+    <div class="p-4 font-bold text-lg border-b dark:border-gray-700 dark:text-white">People</div>
+
+    <ul id="people-list">
+      <!-- Private Chats -->
+      {% for u in users %}
+      <a href="{{ url_for('chat.private_chat', chat_with=u) }}">
+        <li data-chat="{{ u }}" data-type="private" data-last-ts="{% if u in user_last_messages %}{{ user_last_messages[u].timestamp|tojson }}{% else %}0{% endif %}"
+          class="flex items-center p-3 cursor-pointer
+          {% if active_chat and active_chat.type == 'private' and active_chat.name == u %}
+            bg-blue-100 dark:bg-blue-600 font-semibold rounded-lg border-l-4 border-blue-500
+          {% else %}
+            hover:bg-gray-100 dark:hover:bg-gray-700
+          {% endif %}
+        ">
+          <img
+            src="https://ui-avatars.com/api/?name={{ u }}&background=random"
+            class="w-10 h-10 rounded-full mr-3"
+          />
+          <div class="flex-1">
+            <div class="font-semibold dark:text-white">{{ u }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-300 truncate relative pr-12">
+              {% if u in user_last_messages %}
+                <span class="preview-text">{{ user_last_messages[u].text }}</span>
+                <span class="preview-time text-xs text-gray-400 dark:text-gray-400 absolute bottom-0 right-0">
+                  {{ user_last_messages[u].timestamp }}
+                </span>
+              {% else %}
+                <span class="preview-text">No messages yet.</span>
+              {% endif %}
+            </div>
+          </div>
+        </li>
+      </a>
+      {% endfor %}
+
+    </ul>
+
+    <ul id="groups-list">
+      <!-- Groups -->
+      {% for group in groups %}
+      <a href="{{ url_for('groups.group_chat', group_name=group['name']) }}">
+        <li data-chat="{{ group['name'] }}" data-type="group" data-last-ts="{% if group['name'] in group_last_messages and group_last_messages[group['name']] %}{{ group_last_messages[group['name']].timestamp|tojson }}{% else %}0{% endif %}"
+          class="flex items-center p-3 cursor-pointer
+          {% if active_chat and active_chat.type == 'group' and active_chat.name == group['name'] %}
+            bg-blue-100 dark:bg-blue-600 font-semibold rounded-lg border-l-4 border-blue-500
+          {% else %}
+            hover:bg-gray-100 dark:hover:bg-gray-700
+          {% endif %}
+        ">
+          <img
+            src="https://ui-avatars.com/api/?name={{ group['name'] }}&background=random"
+            class="w-10 h-10 rounded-full mr-3"
+          />
+          <div class="flex-1">
+            <div class="font-semibold dark:text-white">{{ group['name'] }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-300 truncate flex justify-between items-center">
+              {% if group['name'] in group_last_messages and group_last_messages[group['name']] %}
+                {% set last = group_last_messages[group['name']] %}
+                <span class="preview-text">
+                  {% if last.sender %}<b>{{ last.sender }}</b>: {% endif %}{{ last.text }}
+                </span>
+                <span class="preview-time text-xs text-gray-400 dark:text-gray-400 ml-2 whitespace-nowrap">
+                  {{ last.timestamp }}
+                </span>
+              {% else %}
+                <span class="preview-text">No messages yet.</span>
+              {% endif %}
+
+            </div>
+            
+          </div>
+        </li>
+      </a>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Middle: Chat Window -->
+  <div class="w-full md:w-2/4 flex flex-col">
+    <div class="p-4 border-b dark:border-gray-700 font-bold text-lg dark:text-white">
+      {% if active_chat %}
+        {% if active_chat.type == "private" %}
+          Chat with {{ active_chat.name }}
+        {% elif active_chat.type == "group" %}
+          Group: {{ active_chat.name }}
+        {% endif %}
+      {% else %}
+        👋 Welcome {{ username }}!
+      {% endif %}
+    </div>
+
+    <!-- Messages -->
+    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-2">
+      {% if active_chat %}
+        {% if messages %}
+          {% for msg in messages %}
+            {% if msg.sender == username %}
+            <div
+              class="self-end bg-blue-500 dark:bg-blue-600 text-white px-3 py-2 pr-10 rounded-lg w-fit max-w-[75%] ml-auto chat-bubble-sent relative"
+            >
+              <span>{{ msg.text }}</span>
+              <span class="text-[10px] text-gray-200 dark:text-gray-300 absolute bottom-1 right-2">
+                {{ msg.timestamp }}
+              </span>
+            </div>
+            {% else %}
+            <div class="self-start bg-gray-200 dark:bg-gray-700 text-black dark:text-white px-3 py-2 pr-10 rounded-lg w-fit max-w-[75%] chat-bubble-received relative">
+              {% if active_chat.type == "group" %}
+                <b>{{ msg.sender }}</b>: {{ msg.text }}
+              {% else %}
+                {{ msg.text }}
+              {% endif %}
+              <span class="text-[10px] text-gray-500 dark:text-gray-400 absolute bottom-1 right-2">
+                {{ msg.timestamp }}
+              </span>
+            </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <div class="no-messages-placeholder flex items-center justify-center h-full text-gray-400 dark:text-gray-500 italic">
+            No messages yet. Say hello 👋
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-300 space-y-2">
+          <div class="text-5xl">💬</div>
+          <div class="text-lg font-semibold">Welcome to MyChatApp!</div>
+          <div class="text-sm">Select a person or group to start chatting 🚀</div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Input -->
+    {% if active_chat %}
+    <div class="border-t dark:border-gray-700 p-3 flex">
+      <input
+        id="message"
+        type="text"
+        class="flex-1 min-w-0 border rounded-lg px-3 py-2 mr-2
+              focus:outline-none focus:border-blue-800 focus:ring-1 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+        placeholder="Type a message..."
+      />
+      <button id="send-btn" class="bg-blue-500 dark:bg-blue-600 text-white px-4 py-2 rounded-lg shrink-0">
+        Send
+      </button>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Right Sidebar: AI Chat -->
+  <div class="w-full md:w-1/4 border-l border-gray-200 dark:border-gray-700 flex flex-col">
+    <div class="p-4 border-b dark:border-gray-700 font-bold text-lg dark:text-white">AI Assistant</div>
+
+    <!-- AI Messages -->
+    <div id="ai-messages" class="flex-1 overflow-y-auto p-4 space-y-2">
+      <!-- JS will populate messages -->
+      <!-- <div class="bg-gray-200 dark:bg-gray-700 p-2 rounded-lg">Hi! I'm your AI assistant 🤖</div>-->
+    </div>
+
+    <!-- Input -->
+    <div class="border-t dark:border-gray-700 p-3 flex">
+      <input
+        id="ai-msg"
+        type="text"
+        class="flex-1 min-w-0 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 mr-2
+              focus:outline-none focus:border-blue-800 focus:ring-1 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
+        placeholder="Ask me something..."
+      />
+      <button id="ai-send" class="bg-green-500 dark:bg-green-600 text-white px-4 py-2 rounded-lg shrink-0">
+        Send
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- Auto-scroll JS -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const messages = document.getElementById("messages");
+    if (messages) {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    const aiMessages = document.getElementById("ai-messages");
+    if (aiMessages) {
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+  });
+</script>
+
+
+<script>
+  window.active_chat = JSON.parse('{{ active_chat|default("null", true)|tojson|safe }}');
+  window.currentUser = JSON.parse('{{ username|tojson|safe }}'); 
+</script>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const messages = document.getElementById("messages");
+    const sendBtn = document.getElementById("send-btn");
+    const input = document.getElementById("message");
+
+    // Auto-join group room if active chat is group
+    if (active_chat && active_chat.type === "group") {
+      socket.emit("join_group", { group_name: active_chat.name });
+    }
+
+    // Auto-scroll on load
+    if (messages) {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Handle send button
+    if (sendBtn && input) {
+      sendBtn.addEventListener("click", () => {
+        const text = input.value.trim();
+        if (text) {
+          socket.emit("send_message", {
+            text: text,
+            chat: active_chat ? active_chat.name : "",
+            type: active_chat ? active_chat.type : ""
+          });
+          input.value = "";
+        }
+      });
+
+      // Allow Enter key to send
+      input.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          sendBtn.click();
+        }
+      });
+    }
+
+    function updatePreview(chatName, type, sender, text, timestamp) {
+      const li = [...document.querySelectorAll(`li[data-type="${type}"]`)]
+        .find(el => el.dataset.chat === chatName);
+
+      if (!li) return;
+
+      const textEl = li.querySelector(".preview-text");
+      const timeEl = li.querySelector(".preview-time");
+
+      if (!textEl) return;
+
+      if (type === "private") {
+        textEl.innerHTML = sender === window.currentUser
+          ? `You: ${text}`
+          : `${text}`;
+      } else if (type === "group") {
+        textEl.innerHTML = `<b>${sender}</b>: ${text}`;
+      }
+
+      if (timeEl) {
+        timeEl.textContent = timestamp;
+      }
+      
+    }
+
+    // Listen for messages
+    socket.on("receive_message", function (msg) {
+      if (!messages) return;
+
+      const placeholder = document.querySelector(".no-messages-placeholder");
+      if (placeholder) {
+        placeholder.remove();
+      }
+
+      const div = document.createElement("div");
+
+      if (msg.sender === "{{ username }}") {
+        div.className =
+          "self-end bg-blue-500 dark:bg-blue-600 text-white px-3 py-2 pr-10 rounded-lg w-fit max-w-[75%] ml-auto chat-bubble-sent relative";
+          div.innerHTML = `
+            <span>${msg.text}</span>
+            <span class="text-[10px] text-gray-200 absolute bottom-1 right-2">
+              ${msg.timestamp || ""}
+            </span>
+          `;
+      } else {
+        div.className = "self-start bg-gray-200 px-3 py-2 pr-10 rounded-lg w-fit max-w-[75%] chat-bubble-received relative";
+        if (active_chat && active_chat.type === "group") {
+          div.innerHTML = `
+            <b>${msg.sender}</b>: ${msg.text}
+            <span class="text-[10px] text-gray-500 absolute bottom-1 right-2">
+              ${msg.timestamp || ""}
+            </span>
+          `;
+        } else {
+          div.innerHTML = `
+            ${msg.text}
+            <span class="text-[10px] text-gray-500 absolute bottom-1 right-2">
+              ${msg.timestamp || ""}
+            </span>
+          `;
+        }
+      }
+
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+
+      updatePreview(msg.chat, msg.type, msg.sender, msg.text, msg.timestamp || "");
+
+      // Sorting
+      // Update last-ts attribute for sorting
+      const li = document.querySelector(`li[data-type="${msg.type}"][data-chat="${msg.chat}"]`);
+      if (li) {
+        li.dataset.lastTs = Date.parse(msg.timestamp) || Date.now();
+      }
+
+      // Re-sort the relevant list
+      if (msg.type === "private") {
+        const peopleList = document.getElementById("people-list");
+        if (peopleList) sortList(peopleList);
+      } else if (msg.type === "group") {
+        const groupsList = document.getElementById("groups-list");
+        if (groupsList) sortList(groupsList);
+      }
+
+
+    });
+
+  });
+</script>
+
+
+<!-- AI Script -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const aiSendBtn = document.getElementById("ai-send");
+    const aiInput = document.getElementById("ai-msg");
+    const aiMessages = document.getElementById("ai-messages");
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+      });
+    }
+  
+    function appendAiMessage(text, fromUser=false, save=true) {
+      const div = document.createElement("div");
+      div.className = fromUser
+        ? "self-end bg-blue-500 dark:bg-blue-600 text-white p-2 rounded-lg w-fit max-w-[75%] ml-auto chat-bubble-sent"
+        : "self-start bg-gray-200 dark:bg-gray-700 text-black dark:text-white p-2 rounded-lg w-fit max-w-[75%] chat-bubble-received";
+      div.textContent = text;
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+
+    }
+
+    function appendClarification(candidates) {
+      const div = document.createElement("div");
+      div.className = "self-start bg-yellow-100 p-2 rounded-lg w-fit max-w-[75%]";
+      div.innerHTML = `
+        I found multiple people. Who do you mean?<br>
+        ${candidates.map(c => `<button class="clarify-btn bg-blue-500 dark:bg-blue-600 text-white px-2 py-1 rounded m-1" data-person="${c}">${c}</button>`).join("")}
+      `;
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+
+      div.querySelectorAll(".clarify-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          appendAiMessage(btn.dataset.person, true);
+
+          const res = await fetch("/ai/ask", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ question: btn.dataset.person })
+          });
+          const data = await res.json();
+
+          if (data.needs_clarification) {
+            appendClarification(data.candidates);
+          } else {
+            appendAiMessage(data.answer);
+          }
+        });
+      });
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/ai/history");
+      const data = await res.json();
+      aiMessages.innerHTML = ""; // clear placeholder
+
+      if (data.length === 0) {
+        appendAiMessage("Hi! I'm your AI assistant 🤖");
+        return;
+      }
+
+      data.forEach(msg => {
+        appendAiMessage(msg.content, msg.role === "user");
+      });
+
+      scrollToBottom();
+    }
+  
+    async function sendAiMessage() {
+      const question = aiInput.value.trim();
+      if (!question) return;
+      appendAiMessage(question, true);
+      aiInput.value = "";
+  
+      const res = await fetch("/ai/ask", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+      if (data.needs_clarification) {
+        appendClarification(data.candidates);
+      } else {
+        appendAiMessage(data.answer);
+      }
+    }
+  
+    // Send button
+    aiSendBtn.addEventListener("click", sendAiMessage);
+
+    // Allow Enter key to send
+    aiInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault(); // prevents newline
+        sendAiMessage();
+      }
+    });
+
+    loadHistory();
+
+  });
+</script>
+
+<!-- Sorting script -->
+<script>
+  function sortList(list) {
+    const items = [...list.children];
+    items.sort((a, b) => {
+      const tsA = parseInt(a.dataset.lastTs) || 0;
+      const tsB = parseInt(b.dataset.lastTs) || 0;
+      return tsB - tsA; // newest first
+    });
+    items.forEach(item => list.appendChild(item));
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const peopleList = document.getElementById("people-list");
+    const groupsList = document.getElementById("groups-list");
+    if (peopleList) sortList(peopleList);
+    if (groupsList) sortList(groupsList);
+  });
+</script>
+
+
+{% endblock %}

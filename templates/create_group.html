@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Create Group{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center h-full">
+  <div class="bg-white dark:bg-gray-800 shadow-md rounded-2xl p-8 w-full max-w-md">
+    <h1 class="text-2xl font-bold text-center text-gray-800 mb-6 dark:text-white">Create a New Group</h1>
+
+    {% if error %}
+      <p class="text-red-600 dark:text-red-400 text-sm text-center mb-4">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      <!-- Group Name -->
+      <div>
+        <label for="group_name" class="block text-gray-700 dark:text-gray-200 font-medium mb-1">Group Name</label>
+        <input 
+          type="text" 
+          name="group_name" 
+          id="group_name" 
+          placeholder="Type your group's name here."
+          required 
+          class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl 
+          bg-white dark:bg-gray-700
+          text-gray-800 dark:text-gray-100 
+          focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <!-- Select Members -->
+      <div>
+        <label class="block text-gray-700 dark:text-gray-200 font-medium mb-2">Select Members</label>
+        <div class="space-y-2 max-h-40 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-xl p-3 bg-gray-50 dark:bg-gray-700">
+          {% for user in users %}
+            <label class="flex items-center space-x-2 text-gray-800 dark:text-gray-100">
+              <input 
+                type="checkbox" 
+                name="members" 
+                value="{{ user }}" 
+                class="rounded text-blue-600 focus:ring-blue-500"
+              />
+              <span>{{ user }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button 
+        type="submit" 
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl transition"
+      >
+        Create Group
+      </button>
+    </form>
+
+    <div class="mt-6 text-center">
+      <a href="{{ url_for('main.index') }}" class="text-blue-600 dark:text-blue-400 hover:underline">← Back to Chats</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
